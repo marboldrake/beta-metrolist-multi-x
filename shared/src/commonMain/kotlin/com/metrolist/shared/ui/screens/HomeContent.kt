@@ -279,7 +279,9 @@ fun HomeContent(
                     if (shelf.style == HomeShelfStyle.SPEED_DIAL) {
                         null
                     } else {
-                        shelf.items.firstOrNull { (it is AlbumItem || it is SongItem) && it.thumbnail != null }?.let { shelf to it }
+                        shelf.items.firstOrNull { item ->
+                            (item is AlbumItem || item is SongItem) && item.thumbnail != null
+                        }?.let { shelf to it }
                     }
                 }
             }
@@ -442,7 +444,12 @@ private fun FeaturedHomeCard(
             )
             Text(
                 text = item.displayTitle,
-                style = if (isWide) MaterialTheme.typography.headlineLargeEmphasized else MaterialTheme.typography.titleLargeEmphasized,
+                style =
+                    if (isWide) {
+                        MaterialTheme.typography.headlineLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.titleLargeEmphasized
+                    },
                 color = colors.onSurface,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
