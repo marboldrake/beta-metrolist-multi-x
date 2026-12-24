@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListDefaults
@@ -33,11 +35,14 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.carousel.CarouselDefaults
@@ -60,15 +65,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -87,6 +96,8 @@ import com.metrolist.shared.constants.currentGridThumbnailHeight
 import com.metrolist.shared.constants.gridCaptionHeight
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.artist_play_all
+import com.metrolist.shared.generated.resources.home_featured_action
+import com.metrolist.shared.generated.resources.home_featured_pick
 import com.metrolist.shared.generated.resources.refreshing
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
@@ -98,11 +109,13 @@ import com.metrolist.shared.model.PodcastItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.canonicalHomeItemId
+import com.metrolist.shared.model.displayThumbnailUrl
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isVideoShelf
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
+import com.metrolist.shared.settings.displayTitle
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
@@ -113,7 +126,9 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
+import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
@@ -243,6 +258,49 @@ fun HomeContent(
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
             shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
+        val preferredFeaturedKeys =
+            if (isDesktop) {
+                listOf("new_releases", "album_charts", "trending")
+            } else {
+                listOf("new_releases", "album_charts", "keep_listening", "trending")
+            }
+        val featuredShelfAndItem =
+            preferredFeaturedKeys.firstNotNullOfOrNull { key ->
+                effectiveShelves.firstOrNull { it.key == key }?.let { shelf ->
+                    val item =
+                        shelf.items.firstOrNull { it is AlbumItem && it.thumbnail != null }
+                            ?: shelf.items.firstOrNull { it is SongItem && it.thumbnail != null }
+                    item?.let { shelf to it }
+                }
+            } ?: if (isDesktop) {
+                null
+            } else {
+                effectiveShelves.firstNotNullOfOrNull { shelf ->
+                    if (shelf.style == HomeShelfStyle.SPEED_DIAL) {
+                        null
+                    } else {
+                        shelf.items.firstOrNull { item ->
+                            (item is AlbumItem || item is SongItem) && item.thumbnail != null
+                        }?.let { shelf to it }
+                    }
+                }
+            }
+        val featuredShelf = featuredShelfAndItem?.first
+        val featuredItem = featuredShelfAndItem?.second
+        val visibleShelves =
+            if (featuredShelf != null && featuredItem != null) {
+                val featuredKey = canonicalHomeItemId(featuredItem)
+                effectiveShelves.mapNotNull { shelf ->
+                    if (shelf.key != featuredShelf.key) {
+                        shelf
+                    } else {
+                        shelf.copy(items = shelf.items.filterNot { canonicalHomeItemId(it) == featuredKey })
+                            .takeIf { it.items.isNotEmpty() }
+                    }
+                }
+            } else {
+                effectiveShelves
+            }
 
         DragScrollableColumn(
             state = listState,
@@ -253,8 +311,25 @@ fun HomeContent(
         ) {
             header?.invoke(this, horizontalShelves)
 
+            if (featuredShelf != null && featuredItem != null) {
+                item(key = "home_featured_${canonicalHomeItemId(featuredItem)}", contentType = "home_featured") {
+                    FeaturedHomeCard(
+                        item = featuredItem,
+                        sectionTitle = featuredShelf.title,
+                        isWide = isWide,
+                        onClick = {
+                            if (featuredItem is AlbumItem && onPlayAlbum != null) {
+                                onPlayAlbum(featuredItem)
+                            } else {
+                                onItemClick(featuredItem)
+                            }
+                        },
+                    )
+                }
+            }
+
             renderHomeShelves(
-                shelves = effectiveShelves,
+                shelves = visibleShelves,
                 shuffleLabel = text.shuffle,
                 onItemClick = onItemClick,
                 onVideoItemClick = onVideoItemClick,
@@ -305,6 +380,112 @@ fun HomeContent(
             visible = uiState.isRevalidating && uiState.error == null,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding()),
         )
+    }
+}
+
+@Composable
+private fun FeaturedHomeCard(
+    item: YTItem,
+    sectionTitle: String,
+    isWide: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val subtitle =
+        when (item) {
+            is SongItem -> item.artists.joinToString { it.displayName }
+            is AlbumItem -> item.artists.joinToString { it.displayName }
+            else -> ""
+        }.ifBlank { sectionTitle }
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (isWide) 24.dp else 16.dp)
+                .height(if (isWide) 248.dp else 218.dp)
+                .clip(shape)
+                .background(colors.surfaceContainerHigh),
+    ) {
+        AsyncImage(
+            url = item.displayThumbnailUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            colors.surfaceContainerHigh.copy(alpha = 0.98f),
+                            colors.surfaceContainerHigh.copy(alpha = 0.9f),
+                            colors.surfaceContainerHigh.copy(alpha = 0.42f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+        Column(
+            modifier =
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(0.78f)
+                    .padding(horizontal = if (isWide) 28.dp else 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.home_featured_pick),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.primary,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            Text(
+                text = item.displayTitle,
+                style =
+                    if (isWide) {
+                        MaterialTheme.typography.headlineLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.titleLargeEmphasized
+                    },
+                color = colors.onSurface,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Surface(
+                onClick = onClick,
+                shape = CircleShape,
+                color = colors.primary,
+                contentColor = colors.onPrimary,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.home_featured_action),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -6087,4 +6087,6 @@
     <string name="remote_api_revoke">Revoke</string>
     <!-- Translators: %1$s is the name of a client. -->
     <string name="remote_api_revoke_message">%1$s is disconnected and can no longer connect. This cannot be undone.</string>
+    <string name="home_featured_pick">Featured for you</string>
+    <string name="home_featured_action">Listen now</string>
 </resources>

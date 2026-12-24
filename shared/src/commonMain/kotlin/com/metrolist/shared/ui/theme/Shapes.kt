@@ -33,9 +33,9 @@ val MetrolistShapes =
         )
     }
 
-private val EnhancedSmallThumbnailShape = RoundedCornerShape(8.dp)
-private val EnhancedThumbnailShape = RoundedCornerShape(12.dp)
-private val EnhancedAlbumArtShape = RoundedCornerShape(32.dp)
+private val EnhancedSmallThumbnailShape = RoundedCornerShape(10.dp)
+private val EnhancedThumbnailShape = RoundedCornerShape(16.dp)
+private val EnhancedAlbumArtShape = RoundedCornerShape(28.dp)
 
 object ComponentShapes {
     val CardShape = RoundedCornerShape(20.dp)

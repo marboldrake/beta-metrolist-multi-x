@@ -122,7 +122,7 @@ fun SectionTitle(
                     Modifier
                         .size(48.dp)
                         .clip(
-                            if (isArtistEndpoint) artistArtworkShape(artworkSeed) else RoundedCornerShape(4.dp),
+                            if (isArtistEndpoint) artistArtworkShape(artworkSeed) else RoundedCornerShape(12.dp),
                         ),
                 contentScale = ContentScale.Crop,
             )
@@ -146,7 +146,7 @@ fun SectionTitle(
                 style = titleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
 
