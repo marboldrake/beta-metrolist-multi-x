@@ -49,3 +49,13 @@ Final app name, logo, icon and exact palette are not selected. Do not change pac
 The first MetroX home refresh is implemented in shared Compose UI. The Home screen selects an artwork-backed album or track from an existing API recommendation shelf, presents it as a responsive editorial feature, and removes that same item from its original shelf to avoid repeating it. Desktop only promotes API-backed shelves; it does not introduce library or locally sourced home content.
 
 The shared featured card uses the active Material color scheme, so user-selected and platform-derived palettes remain respected. The default seed is now a pink accent for a fresh MetroX install. Artwork thumbnails use slightly softer rounded corners, and section headings use foreground text rather than coloring every heading with the accent. Android, desktop and iOS consume the common components; their navigation and playback hosts remain platform-owned.
+
+
+### Home feature selection
+
+- The shared Home renderer promotes a single artwork-backed album or track into the editorial feature.
+- Selection order is new releases, album charts, then trending. Mobile may fall back to keep listening or another non-Speed-Dial recommendation; desktop never uses that fallback.
+- The selected item is removed from its source shelf so the page does not immediately repeat it.
+- Album actions use the host's album playback callback when available; song actions use the existing item action.
+- The feature title and artist metadata come from the selected YouTube Music item. Labels are localized through the shared Compose resource catalog.
+- The current theme palette supplies all foreground, accent and surface colors. The pink value is a seed, not a hard-coded surface palette.
