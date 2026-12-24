@@ -42,3 +42,10 @@ For one screen: keep data/state contracts unchanged; style existing components b
 
 ## Brand identity
 Final app name, logo, icon and exact palette are not selected. Do not change package IDs or bundle IDs without explicit approval.
+
+
+## First implementation slice
+
+The first MetroX home refresh is implemented in shared Compose UI. The Home screen selects an artwork-backed album or track from an existing API recommendation shelf, presents it as a responsive editorial feature, and removes that same item from its original shelf to avoid repeating it. Desktop only promotes API-backed shelves; it does not introduce library or locally sourced home content.
+
+The shared featured card uses the active Material color scheme, so user-selected and platform-derived palettes remain respected. The default seed is now a pink accent for a fresh MetroX install. Artwork thumbnails use slightly softer rounded corners, and section headings use foreground text rather than coloring every heading with the accent. Android, desktop and iOS consume the common components; their navigation and playback hosts remain platform-owned.
